@@ -1,8 +1,10 @@
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/protected-route';
 import { ShellRoute } from '@/components/layout/shell-route';
+import { ForgotPasswordPage } from '@/pages/auth/forgot-password-page';
 import { LoginPage } from '@/pages/auth/login-page';
 import { RegisterPage } from '@/pages/auth/register-page';
+import { ResetPasswordPage } from '@/pages/auth/reset-password-page';
 import { DashboardPage } from '@/pages/dashboard/dashboard-page';
 import { ProfilePage } from '@/pages/profile-page';
 import { PlanFormPage } from '@/pages/plans/plan-form-page';
@@ -17,6 +19,8 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<ShellRoute />}>
           <Route path="/" element={<DashboardPage />} />

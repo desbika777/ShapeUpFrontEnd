@@ -6,6 +6,8 @@ import type { PaginatedResponse, Plan, Student, StudentInput } from '@shapeup/sh
 import { useNavigate, useParams } from 'react-router-dom';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { PageHeader } from '@/components/ui/page-header';
+import { QueryState } from '@/components/ui/query-state';
+import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { apiRequest } from '@/lib/api';
 import { formatCpf } from '@/lib/format';
@@ -14,6 +16,7 @@ import { studentSchema } from '@/lib/schemas';
 export function StudentFormPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { id } = useParams();
   const isEdit = Boolean(id);
   const form = useForm<StudentInput>({
@@ -23,10 +26,10 @@ export function StudentFormPage() {
 
   const { data: plans } = useQuery({
     queryKey: ['plans-options'],
-    queryFn: () => apiRequest<PaginatedResponse<Plan>>('/plans?page=1&pageSize=20', { method: 'GET' }, token ?? undefined),
+    queryFn: () => apiRequest<PaginatedResponse<Plan>>('/plans?page=1&pageSize=100', { method: 'GET' }, token ?? undefined),
   });
 
-  const { data } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['student', id],
     queryFn: () => apiRequest<Student>(`/students/${id}`, { method: 'GET' }, token ?? undefined),
     enabled: isEdit,
@@ -43,25 +46,47 @@ export function StudentFormPage() {
       method: isEdit ? 'PUT' : 'POST',
       body: JSON.stringify({ ...values, cpf: values.cpf.replace(/\D/g, '') }),
     }, token ?? undefined),
-    onSuccess: () => navigate('/students'),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Aluno salvo', message: 'Alteracoes aplicadas com sucesso.' });
+      navigate('/students');
+    },
   });
 
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Aluno" title={isEdit ? 'Editar aluno' : 'Novo aluno'} description="Cadastre informacoes completas do aluno, seu plano atual e objetivo principal." />
-      <form className="rounded-[28px] border border-white/70 bg-white p-6 shadow-panel" onSubmit={form.handleSubmit((values) => mutation.mutate(values))}>
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="md:col-span-2"><FormField label="Nome" error={form.formState.errors.name?.message}><input className={inputClassName(!!form.formState.errors.name)} {...form.register('name')} /></FormField></div>
-          <FormField label="E-mail" error={form.formState.errors.email?.message}><input className={inputClassName(!!form.formState.errors.email)} {...form.register('email')} /></FormField>
-          <FormField label="CPF" error={form.formState.errors.cpf?.message}><input className={inputClassName(!!form.formState.errors.cpf)} value={form.watch('cpf')} onChange={(event) => form.setValue('cpf', formatCpf(event.target.value), { shouldValidate: true })} /></FormField>
-          <FormField label="Telefone" error={form.formState.errors.phone?.message}><input className={inputClassName(!!form.formState.errors.phone)} {...form.register('phone')} /></FormField>
-          <FormField label="Nascimento" error={form.formState.errors.birthDate?.message}><input type="date" className={inputClassName(!!form.formState.errors.birthDate)} {...form.register('birthDate')} /></FormField>
-          <div className="md:col-span-2"><FormField label="Objetivo" error={form.formState.errors.goal?.message}><textarea rows={4} className={inputClassName(!!form.formState.errors.goal)} {...form.register('goal')} /></FormField></div>
-          <FormField label="Plano" error={form.formState.errors.planId?.message}><select className={inputClassName(!!form.formState.errors.planId)} {...form.register('planId')}><option value="">Selecione</option>{plans?.data.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></FormField>
-          <FormField label="Status" error={form.formState.errors.status?.message}><select className={inputClassName(!!form.formState.errors.status)} {...form.register('status')}><option value="ACTIVE">Ativo</option><option value="INACTIVE">Inativo</option></select></FormField>
-        </div>
-        <button className="mt-6 rounded-full bg-slateblue px-5 py-3 font-semibold text-white">Salvar aluno</button>
-      </form>
+      <QueryState
+        isLoading={isEdit && isLoading}
+        isError={isEdit && isError}
+        error={error}
+        onRetry={() => void refetch()}
+        loadingFallback={<div className="rounded-[28px] border border-white/70 bg-white p-6 shadow-panel">Carregando aluno...</div>}
+      >
+        <form
+          className="rounded-[28px] border border-white/70 bg-white p-6 shadow-panel"
+          onSubmit={form.handleSubmit(async (values) => {
+            try {
+              await mutation.mutateAsync(values);
+            } catch (err) {
+              toast({ variant: 'error', title: 'Falha ao salvar', message: err instanceof Error ? err.message : 'Nao foi possivel salvar agora.' });
+            }
+          })}
+        >
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="md:col-span-2"><FormField label="Nome" error={form.formState.errors.name?.message}><input className={inputClassName(!!form.formState.errors.name)} {...form.register('name')} /></FormField></div>
+            <FormField label="E-mail" error={form.formState.errors.email?.message}><input className={inputClassName(!!form.formState.errors.email)} {...form.register('email')} /></FormField>
+            <FormField label="CPF" error={form.formState.errors.cpf?.message}><input className={inputClassName(!!form.formState.errors.cpf)} value={form.watch('cpf')} onChange={(event) => form.setValue('cpf', formatCpf(event.target.value), { shouldValidate: true })} /></FormField>
+            <FormField label="Telefone" error={form.formState.errors.phone?.message}><input className={inputClassName(!!form.formState.errors.phone)} {...form.register('phone')} /></FormField>
+            <FormField label="Nascimento" error={form.formState.errors.birthDate?.message}><input type="date" className={inputClassName(!!form.formState.errors.birthDate)} {...form.register('birthDate')} /></FormField>
+            <div className="md:col-span-2"><FormField label="Objetivo" error={form.formState.errors.goal?.message}><textarea rows={4} className={inputClassName(!!form.formState.errors.goal)} {...form.register('goal')} /></FormField></div>
+            <FormField label="Plano" error={form.formState.errors.planId?.message}><select className={inputClassName(!!form.formState.errors.planId)} {...form.register('planId')}><option value="">Selecione</option>{plans?.data.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></FormField>
+            <FormField label="Status" error={form.formState.errors.status?.message}><select className={inputClassName(!!form.formState.errors.status)} {...form.register('status')}><option value="ACTIVE">Ativo</option><option value="INACTIVE">Inativo</option></select></FormField>
+          </div>
+          <button disabled={mutation.isPending || form.formState.isSubmitting} className="mt-6 rounded-full bg-slateblue px-5 py-3 font-semibold text-white disabled:opacity-60">
+            {mutation.isPending ? 'Salvando...' : 'Salvar aluno'}
+          </button>
+        </form>
+      </QueryState>
     </div>
   );
 }

@@ -1,9 +1,29 @@
-import { createContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import type { AuthResponse, AuthUser, UserLoginInput, UserRegistrationInput, UserUpdateInput } from '@shapeup/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '@/lib/api';
 
 const STORAGE_KEY = 'shapeup:token';
+
+function decodeJwtExp(token: string): number | null {
+  const parts = token.split('.');
+  if (parts.length < 2) return null;
+  if (typeof atob !== 'function') return null;
+
+  try {
+    const payload = parts[1]
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(Math.ceil(parts[1].length / 4) * 4, '=');
+
+    const json = JSON.parse(atob(payload)) as { exp?: number };
+    return typeof json.exp === 'number' ? json.exp : null;
+  } catch {
+    return null;
+  }
+}
 
 type AuthContextValue = {
   token: string | null;
@@ -23,6 +43,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    setToken(null);
+    setUser(null);
+    queryClient.clear();
+  }, [queryClient]);
 
   useEffect(() => {
     async function bootstrap() {
@@ -31,20 +60,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
         return;
       }
 
+      const exp = decodeJwtExp(token);
+      if (exp && exp * 1000 <= Date.now()) {
+        logout();
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const currentUser = await apiRequest<AuthUser>('/users/me', { method: 'GET' }, token);
         setUser(currentUser);
       } catch {
-        localStorage.removeItem(STORAGE_KEY);
-        setToken(null);
-        setUser(null);
+        logout();
       } finally {
         setIsLoading(false);
       }
     }
 
     void bootstrap();
-  }, [token]);
+  }, [logout, token]);
+
+  useEffect(() => {
+    function handleUnauthorized() {
+      logout();
+      navigate('/login', { replace: true });
+    }
+
+    window.addEventListener('shapeup:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('shapeup:unauthorized', handleUnauthorized);
+  }, [logout, navigate]);
 
   const value = useMemo<AuthContextValue>(() => ({
     token,
@@ -59,6 +103,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       localStorage.setItem(STORAGE_KEY, response.token);
       setToken(response.token);
       setUser(response.user);
+      queryClient.clear();
     },
     async register(input) {
       const response = await apiRequest<AuthResponse>('/auth/register', {
@@ -68,12 +113,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       localStorage.setItem(STORAGE_KEY, response.token);
       setToken(response.token);
       setUser(response.user);
+      queryClient.clear();
     },
-    logout() {
-      localStorage.removeItem(STORAGE_KEY);
-      setToken(null);
-      setUser(null);
-    },
+    logout,
     async refreshUser() {
       if (!token) return;
       const currentUser = await apiRequest<AuthUser>('/users/me', { method: 'GET' }, token);
@@ -87,7 +129,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }, token);
       setUser(updatedUser);
     },
-  }), [isLoading, token, user]);
+  }), [isLoading, logout, queryClient, token, user]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

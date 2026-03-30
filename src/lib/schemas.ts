@@ -37,16 +37,71 @@ export const registerSchema = z
     message: 'A confirmacao da senha nao confere.',
   });
 
-export const updateUserSchema = z
+export const forgotPasswordSchema = z.object({
+  email: z.string().regex(emailRegex, 'Informe um e-mail valido.'),
+});
+
+export const resetPasswordSchema = z
   .object({
-    name: z.string().min(3, 'Informe um nome com ao menos 3 caracteres.'),
+    token: z.string().min(1, 'O link de redefinicao e invalido ou expirou.'),
     password: z.string().regex(strongPassword, 'Use uma senha forte com 8+ caracteres, maiuscula, minuscula, numero e simbolo.'),
     confirmPassword: z.string().min(8, 'Confirme a senha.'),
-    cpf: z.string().refine(isValidCpf, 'Informe um CPF valido.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],
     message: 'A confirmacao da senha nao confere.',
+  });
+
+export const updateUserSchema = z
+  .object({
+    name: z.string().min(3, 'Informe um nome com ao menos 3 caracteres.'),
+    cpf: z.string().refine(isValidCpf, 'Informe um CPF valido.'),
+    currentPassword: z.string().optional(),
+    password: z.string().optional(),
+    confirmPassword: z.string().optional(),
+  })
+  .superRefine((data, context) => {
+    const wantsPasswordChange = Boolean(data.currentPassword || data.password || data.confirmPassword);
+
+    if (!wantsPasswordChange) {
+      return;
+    }
+
+    if (!data.currentPassword) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['currentPassword'],
+        message: 'Informe sua senha atual para alterar a senha.',
+      });
+    }
+
+    if (!data.password) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['password'],
+        message: 'Informe a nova senha.',
+      });
+    } else if (!strongPassword.test(data.password)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['password'],
+        message: 'Use uma senha forte com 8+ caracteres, maiuscula, minuscula, numero e simbolo.',
+      });
+    }
+
+    if (!data.confirmPassword) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['confirmPassword'],
+        message: 'Confirme a nova senha.',
+      });
+    } else if (data.password !== data.confirmPassword) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['confirmPassword'],
+        message: 'A confirmacao da senha nao confere.',
+      });
+    }
   });
 
 export const planSchema = z.object({

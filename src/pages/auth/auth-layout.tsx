@@ -10,9 +10,9 @@ export function AuthLayout({ children }: PropsWithChildren) {
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-mint to-teal text-slateblue">
             <ShieldCheck size={28} />
           </div>
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.35em] text-mint">ShapeUp system</p>
+          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.35em] text-mint">Sistema ShapeUp</p>
           <h1 className="mt-5 max-w-lg font-display text-5xl font-semibold leading-tight">Organizacao, performance e evolucao para academias que operam em alto nivel.</h1>
-          <p className="mt-5 max-w-md text-base text-white/70">Gerencie alunos, planos, treinos e indicadores com autenticacao segura, fluxos claros e uma interface premium.</p>
+          <p className="mt-5 max-w-md text-base text-white/70">Gerencie alunos, planos, treinos e indicadores com autenticacao segura, fluxos claros e uma interface refinada.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-3xl border border-white/12 bg-white/8 p-5">

@@ -6,6 +6,8 @@ import type { Plan, PlanInput } from '@shapeup/shared';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { PageHeader } from '@/components/ui/page-header';
+import { QueryState } from '@/components/ui/query-state';
+import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
 import { apiRequest } from '@/lib/api';
 import { planSchema } from '@/lib/schemas';
@@ -13,6 +15,7 @@ import { planSchema } from '@/lib/schemas';
 export function PlanFormPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { id } = useParams();
   const isEdit = Boolean(id);
   const form = useForm<PlanInput>({
@@ -20,7 +23,7 @@ export function PlanFormPage() {
     defaultValues: { name: '', description: '', price: 0, durationMonths: 1, status: 'ACTIVE' },
   });
 
-  const { data } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['plan', id],
     queryFn: () => apiRequest<Plan>(`/plans/${id}`, { method: 'GET' }, token ?? undefined),
     enabled: isEdit,
@@ -38,22 +41,44 @@ export function PlanFormPage() {
         method: isEdit ? 'PUT' : 'POST',
         body: JSON.stringify(values),
       }, token ?? undefined),
-    onSuccess: () => navigate('/plans'),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Plano salvo', message: 'Alteracoes aplicadas com sucesso.' });
+      navigate('/plans');
+    },
   });
 
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Plano" title={isEdit ? 'Editar plano' : 'Novo plano'} description="Configure nome, descricao, ticket medio e status comercial do plano." />
-      <form className="rounded-[28px] border border-white/70 bg-white p-6 shadow-panel" onSubmit={form.handleSubmit((values) => mutation.mutate(values))}>
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="md:col-span-2"><FormField label="Nome" error={form.formState.errors.name?.message}><input className={inputClassName(!!form.formState.errors.name)} {...form.register('name')} /></FormField></div>
-          <div className="md:col-span-2"><FormField label="Descricao" error={form.formState.errors.description?.message}><textarea className={inputClassName(!!form.formState.errors.description)} rows={4} {...form.register('description')} /></FormField></div>
-          <FormField label="Valor" error={form.formState.errors.price?.message}><input type="number" step="0.01" className={inputClassName(!!form.formState.errors.price)} {...form.register('price', { valueAsNumber: true })} /></FormField>
-          <FormField label="Duracao (meses)" error={form.formState.errors.durationMonths?.message}><input type="number" className={inputClassName(!!form.formState.errors.durationMonths)} {...form.register('durationMonths', { valueAsNumber: true })} /></FormField>
-          <FormField label="Status" error={form.formState.errors.status?.message}><select className={inputClassName(!!form.formState.errors.status)} {...form.register('status')}><option value="ACTIVE">Ativo</option><option value="INACTIVE">Inativo</option></select></FormField>
-        </div>
-        <button className="mt-6 rounded-full bg-slateblue px-5 py-3 font-semibold text-white">Salvar plano</button>
-      </form>
+      <QueryState
+        isLoading={isEdit && isLoading}
+        isError={isEdit && isError}
+        error={error}
+        onRetry={() => void refetch()}
+        loadingFallback={<div className="rounded-[28px] border border-white/70 bg-white p-6 shadow-panel">Carregando plano...</div>}
+      >
+        <form
+          className="rounded-[28px] border border-white/70 bg-white p-6 shadow-panel"
+          onSubmit={form.handleSubmit(async (values) => {
+            try {
+              await mutation.mutateAsync(values);
+            } catch (err) {
+              toast({ variant: 'error', title: 'Falha ao salvar', message: err instanceof Error ? err.message : 'Nao foi possivel salvar agora.' });
+            }
+          })}
+        >
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="md:col-span-2"><FormField label="Nome" error={form.formState.errors.name?.message}><input className={inputClassName(!!form.formState.errors.name)} {...form.register('name')} /></FormField></div>
+            <div className="md:col-span-2"><FormField label="Descricao" error={form.formState.errors.description?.message}><textarea className={inputClassName(!!form.formState.errors.description)} rows={4} {...form.register('description')} /></FormField></div>
+            <FormField label="Valor" error={form.formState.errors.price?.message}><input type="number" step="0.01" className={inputClassName(!!form.formState.errors.price)} {...form.register('price', { valueAsNumber: true })} /></FormField>
+            <FormField label="Duracao (meses)" error={form.formState.errors.durationMonths?.message}><input type="number" className={inputClassName(!!form.formState.errors.durationMonths)} {...form.register('durationMonths', { valueAsNumber: true })} /></FormField>
+            <FormField label="Status" error={form.formState.errors.status?.message}><select className={inputClassName(!!form.formState.errors.status)} {...form.register('status')}><option value="ACTIVE">Ativo</option><option value="INACTIVE">Inativo</option></select></FormField>
+          </div>
+          <button disabled={mutation.isPending || form.formState.isSubmitting} className="mt-6 rounded-full bg-slateblue px-5 py-3 font-semibold text-white disabled:opacity-60">
+            {mutation.isPending ? 'Salvando...' : 'Salvar plano'}
+          </button>
+        </form>
+      </QueryState>
     </div>
   );
 }

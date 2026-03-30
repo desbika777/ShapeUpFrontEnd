@@ -5,15 +5,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '@/pages/auth/auth-layout';
 import { loginSchema } from '@/lib/schemas';
 import { FormField, inputClassName } from '@/components/ui/form-field';
+import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/use-auth';
-import { ApiError } from '@/lib/api';
-import { useState } from 'react';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const { toast } = useToast();
   const form = useForm<UserLoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -21,11 +20,10 @@ export function LoginPage() {
 
   async function onSubmit(values: UserLoginInput) {
     try {
-      setServerError(null);
       await login(values);
       navigate(location.state?.from?.pathname ?? '/');
     } catch (error) {
-      setServerError(error instanceof ApiError ? error.message : 'Nao foi possivel autenticar agora.');
+      toast({ variant: 'error', title: 'Falha no login', message: error instanceof Error ? error.message : 'Nao foi possivel autenticar agora.' });
     }
   }
 
@@ -41,8 +39,12 @@ export function LoginPage() {
         <FormField label="Senha" error={form.formState.errors.password?.message}>
           <input type="password" className={inputClassName(!!form.formState.errors.password)} {...form.register('password')} />
         </FormField>
-        {serverError ? <div className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600">{serverError}</div> : null}
-        <button className="w-full rounded-full bg-slateblue px-5 py-3 font-semibold text-white transition hover:translate-y-[-1px]">Entrar agora</button>
+        <div className="flex justify-end">
+          <Link className="text-sm font-semibold text-teal" to="/forgot-password">Esqueci minha senha</Link>
+        </div>
+        <button disabled={form.formState.isSubmitting} className="w-full rounded-full bg-slateblue px-5 py-3 font-semibold text-white transition hover:translate-y-[-1px] disabled:opacity-60">
+          {form.formState.isSubmitting ? 'Entrando...' : 'Entrar agora'}
+        </button>
       </form>
       <p className="mt-6 text-sm text-slate-500">Primeiro acesso? <Link className="font-semibold text-teal" to="/register">Crie sua conta</Link>.</p>
     </AuthLayout>

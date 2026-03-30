@@ -1,3 +1,5 @@
+import type { PlanStatus, StudentStatus, WorkoutLevel } from '@shapeup/shared';
+
 export function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -15,4 +17,23 @@ export function formatCpf(value: string) {
     .replace(/(\d{3})(\d)/, '$1.$2')
     .replace(/(\d{3})(\d)/, '$1.$2')
     .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
+
+export function formatPlanStatus(value: PlanStatus) {
+  return value === 'ACTIVE' ? 'Ativo' : 'Inativo';
+}
+
+export function formatStudentStatus(value: StudentStatus) {
+  return value === 'ACTIVE' ? 'Ativo' : 'Inativo';
+}
+
+export function formatWorkoutLevel(value: WorkoutLevel) {
+  switch (value) {
+    case 'BEGINNER':
+      return 'Iniciante';
+    case 'INTERMEDIATE':
+      return 'Intermediario';
+    case 'ADVANCED':
+      return 'Avancado';
+  }
 }

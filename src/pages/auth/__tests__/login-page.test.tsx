@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { ToastProvider } from '@/components/ui/toast';
 import { AuthProvider } from '@/context/auth-context';
 import { LoginPage } from '@/pages/auth/login-page';
 
@@ -11,9 +12,11 @@ function renderLoginPage() {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <AuthProvider>
-          <LoginPage />
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <LoginPage />
+          </AuthProvider>
+        </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );

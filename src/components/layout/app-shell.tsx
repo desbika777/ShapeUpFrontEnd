@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/cn';
 
 const navigation = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/' },
+  { label: 'Painel', icon: LayoutDashboard, to: '/' },
   { label: 'Planos', icon: BadgeDollarSign, to: '/plans' },
   { label: 'Alunos', icon: Users, to: '/students' },
   { label: 'Treinos', icon: Dumbbell, to: '/workouts' },
@@ -27,7 +27,7 @@ export function AppShell({ children }: PropsWithChildren) {
               </div>
               <div>
                 <p className="font-display text-xl font-semibold">ShapeUp</p>
-                <p className="text-sm text-white/70">Academy Management</p>
+                <p className="text-sm text-white/70">Gestao para academias</p>
               </div>
             </div>
 
@@ -64,19 +64,56 @@ export function AppShell({ children }: PropsWithChildren) {
           <header className="mb-6 rounded-[32px] border border-white/60 bg-white/80 px-6 py-5 shadow-panel backdrop-blur">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal">Performance center</p>
-                <h2 className="mt-2 font-display text-3xl font-semibold text-slateblue">Gestao premium para academias de alta performance</h2>
+                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal">Central de desempenho</p>
+                <h2 className="mt-2 font-display text-3xl font-semibold text-slateblue">Gestao completa para a sua academia de alta performance</h2>
               </div>
-              <div className="rounded-3xl bg-gradient-to-br from-slateblue to-teal px-5 py-4 text-white">
-                <p className="text-xs uppercase tracking-[0.22em] text-white/65">Sessao ativa</p>
-                <p className="mt-1 font-display text-xl font-semibold">{user?.name}</p>
-                <p className="text-sm text-white/70">{user?.email}</p>
+              <div className="flex items-start gap-3">
+                <div className="flex-1 rounded-3xl bg-gradient-to-br from-slateblue to-teal px-5 py-4 text-white">
+                  <p className="text-xs uppercase tracking-[0.22em] text-white/65">Sessao ativa</p>
+                  <p className="mt-1 font-display text-xl font-semibold">{user?.name}</p>
+                  <p className="text-sm text-white/70">{user?.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    navigate('/login');
+                  }}
+                  className="lg:hidden rounded-3xl border border-white/60 bg-white/80 px-4 py-4 text-slateblue shadow-sm"
+                  aria-label="Sair"
+                >
+                  <LogOut size={18} />
+                </button>
               </div>
             </div>
           </header>
-          <main className="pb-8">{children}</main>
+          <main className="pb-28 lg:pb-8">{children}</main>
         </div>
       </div>
+
+      <nav className="fixed inset-x-4 bottom-4 z-40 rounded-[28px] border border-white/60 bg-white/85 p-2 shadow-panel backdrop-blur lg:hidden">
+        <div className="grid grid-cols-5 gap-2">
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-semibold',
+                    isActive ? 'bg-slateblue text-white' : 'text-slateblue hover:bg-slate-100',
+                  )
+                }
+              >
+                <Icon size={18} />
+                {item.label}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
