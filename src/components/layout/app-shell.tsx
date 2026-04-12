@@ -1,6 +1,7 @@
-import { BadgeDollarSign, Dumbbell, LayoutDashboard, LogOut, ShieldCheck, UserCircle2, Users } from 'lucide-react';
+import { BadgeDollarSign, Dumbbell, LayoutDashboard, LogOut, UserCircle2, Users } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { BrandLogo } from '@/components/brand/brand-logo';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/cn';
 
@@ -22,13 +23,7 @@ export function AppShell({ children }: PropsWithChildren) {
         <aside className="hidden w-[290px] flex-col justify-between rounded-[36px] bg-slateblue px-6 py-8 text-white shadow-panel lg:flex">
           <div>
             <div className="flex items-center gap-3 rounded-3xl bg-white/10 p-4 backdrop-blur">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-mint to-teal text-slateblue">
-                <ShieldCheck />
-              </div>
-              <div>
-                <p className="font-display text-xl font-semibold">ShapeUp</p>
-                <p className="text-sm text-white/70">Gestao para academias</p>
-              </div>
+              <BrandLogo theme="light" size="md" subtitle="gestao para academias" />
             </div>
 
             <nav className="mt-10 space-y-2">
@@ -63,9 +58,12 @@ export function AppShell({ children }: PropsWithChildren) {
         <div className="flex-1">
           <header className="mb-6 rounded-[32px] border border-white/60 bg-white/80 px-6 py-5 shadow-panel backdrop-blur">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal">Central de desempenho</p>
-                <h2 className="mt-2 font-display text-3xl font-semibold text-slateblue">Gestao completa para a sua academia de alta performance</h2>
+              <div className="flex items-center gap-4">
+                <BrandLogo size="sm" theme="dark" className="lg:hidden" />
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal">Central de desempenho</p>
+                  <h2 className="mt-2 font-display text-3xl font-semibold text-slateblue">Gestao completa para a sua academia de alta performance</h2>
+                </div>
               </div>
               <div className="flex items-start gap-3">
                 <div className="flex-1 rounded-3xl bg-gradient-to-br from-slateblue to-teal px-5 py-4 text-white">
