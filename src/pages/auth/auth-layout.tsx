@@ -22,9 +22,9 @@ export function AuthLayout({ children }: PropsWithChildren) {
         <div className="relative flex items-center gap-4">
           <span className="h-px flex-1 bg-gradient-to-r from-white/0 via-white/20 to-white/0" />
           <div className="flex items-center gap-3 rounded-full border border-white/12 bg-white/8 px-5 py-3 backdrop-blur">
-            <span className="h-2.5 w-2.5 rounded-full bg-mint" />
-            <span className="h-2.5 w-2.5 rounded-full bg-white/55" />
-            <span className="h-2.5 w-2.5 rounded-full bg-teal" />
+            <span className="h-2.5 w-2.5 rounded-full bg-mint/90" />
+            <span className="h-2.5 w-2.5 rounded-full bg-mint/90" />
+            <span className="h-2.5 w-2.5 rounded-full bg-mint/90" />
           </div>
           <span className="h-px flex-1 bg-gradient-to-r from-white/0 via-white/20 to-white/0" />
         </div>

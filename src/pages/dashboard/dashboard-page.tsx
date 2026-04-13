@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Sparkles } from 'lucide-react';
 import { PieChart, Pie, ResponsiveContainer, Cell, Tooltip, BarChart, Bar, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { DashboardMetrics } from '@shapeup/shared';
+import { Link } from 'react-router-dom';
 import { MetricCard } from '@/components/ui/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { QueryState } from '@/components/ui/query-state';
@@ -43,6 +44,13 @@ export function DashboardPage() {
     queryFn: () => apiRequest<DashboardMetrics>('/dashboard/metrics', { method: 'GET' }, token ?? undefined),
     enabled: Boolean(token),
   });
+  const isFirstAccess = Boolean(
+    data
+    && data.totals.students === 0
+    && data.totals.activePlans === 0
+    && data.totals.workouts === 0
+    && data.recentStudents.length === 0,
+  );
   const workoutsByLevel = (data?.workoutsByLevel ?? []).map((entry) => ({
     ...entry,
     label: formatWorkoutLevel(entry.level),
@@ -59,6 +67,31 @@ export function DashboardPage() {
         loadingFallback={<DashboardSkeleton />}
       >
         <>
+          {isFirstAccess ? (
+            <div className="grid gap-6 rounded-[28px] border border-teal/15 bg-white p-6 shadow-panel lg:grid-cols-[1.2fr_0.8fr]">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.32em] text-teal">Primeiros passos</p>
+                <h3 className="mt-3 font-display text-3xl font-semibold text-slateblue">Sua academia comecou agora. Vamos estruturar tudo em 3 passos.</h3>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">Cada conta agora tem o proprio ambiente. Comece cadastrando o plano comercial, depois o primeiro aluno e por fim monte o treino inicial para ativar a operacao.</p>
+              </div>
+              <div className="rounded-[28px] bg-hero-mesh p-5">
+                <div className="space-y-3">
+                  <Link to="/plans/new" className="block rounded-3xl bg-white px-5 py-4 shadow-panel transition hover:translate-y-[-1px]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-teal">Passo 1</p>
+                    <p className="mt-2 font-display text-2xl font-semibold text-slateblue">Criar o primeiro plano</p>
+                  </Link>
+                  <Link to="/students/new" className="block rounded-3xl bg-white px-5 py-4 shadow-panel transition hover:translate-y-[-1px]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-teal">Passo 2</p>
+                    <p className="mt-2 font-display text-2xl font-semibold text-slateblue">Cadastrar o primeiro aluno</p>
+                  </Link>
+                  <Link to="/workouts/new" className="block rounded-3xl bg-white px-5 py-4 shadow-panel transition hover:translate-y-[-1px]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-teal">Passo 3</p>
+                    <p className="mt-2 font-display text-2xl font-semibold text-slateblue">Montar o primeiro treino</p>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : null}
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             <MetricCard label="Total de alunos" value={String(data?.totals.students ?? 0)} trend="Base ativa" />
             <MetricCard label="Planos ativos" value={String(data?.totals.activePlans ?? 0)} trend="Oferta vigente" />
